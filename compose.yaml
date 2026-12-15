@@ -1,0 +1,11 @@
+services:
+  school:
+    build: .
+    env_file: .env
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:18477:18477"
+    volumes:
+      - school-data:/data
+volumes:
+  school-data:

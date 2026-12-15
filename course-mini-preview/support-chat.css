@@ -1,0 +1,21 @@
+#support-chat{margin:auto;padding:0;width:min(460px,94vw);height:min(640px,86dvh);border:1px solid var(--line);border-radius:22px;background:var(--bg);color:var(--ink)}
+#support-chat[open]{display:flex;flex-direction:column}
+#support-chat::backdrop{background:#10131999;backdrop-filter:blur(5px)}
+#support-chat header,.chat-compose,#chat-file-row{display:flex;align-items:center;gap:10px}
+#support-chat header,#chat-form{padding:12px 14px;background:var(--glass)}
+#support-chat header img{width:40px;height:40px;object-fit:cover;border-radius:50%}
+#support-chat header div,#chat-text{flex:1} #support-chat header small{display:block;color:var(--hint)}
+#support-chat button{color:inherit}
+#chat-close,#chat-attach,#chat-send{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;font-size:24px}
+#chat-send{background:var(--ink);color:var(--on-ink)!important}
+#chat-send:disabled{opacity:.45}
+#chat-feed{flex:1;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:16px;background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:16px 16px}
+.chat-bubble{flex:none;max-width:85%;background:var(--glass);border:1px solid var(--line);padding:9px 12px;border-radius:16px 16px 16px 4px;white-space:pre-wrap;overflow-wrap:anywhere}
+.chat-bubble.mine{align-self:flex-end;background:var(--ink);color:var(--on-ink);border-radius:16px 16px 4px}
+.chat-bubble time{display:block;text-align:right;font-size:10px;opacity:.7;margin-top:3px}
+.chat-bubble button{display:block;text-align:left;text-decoration:underline;font:inherit;overflow-wrap:anywhere}
+.chat-bubble img,.chat-bubble video{display:block;max-width:100%;max-height:230px;border-radius:9px}
+#chat-text{resize:none;min-width:0;border-radius:16px;padding:10px;background:var(--bg);color:var(--ink);font:inherit;border:1px solid var(--line)}
+#chat-file-row[hidden]{display:none} #chat-file-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#chat-status:not(:empty){display:block;margin-bottom:6px}
+#chat-inbox{margin:6px 12px}

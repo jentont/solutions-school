@@ -1,0 +1,15 @@
+.env*
+!.env.example
+*.db*
+*.sqlite*
+*.zip
+!course-bot/course_files/*.zip
+*.session*
+__pycache__/
+*.pyc
+.venv/
+media/
+.idea/
+*.log
+*.pem
+*.key
