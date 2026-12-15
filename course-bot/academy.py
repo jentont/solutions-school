@@ -302,7 +302,7 @@ def sales_report(db, body):
             raise ValueError()
         db.execute("INSERT OR REPLACE INTO sales_settings VALUES(1,?)",(str(rate),))
     settings=db.execute("SELECT rate FROM sales_settings WHERE id=1").fetchone()
-    rate=Decimal(settings[0]) if settings else None
+    rate=Decimal(settings[0]) if settings else Decimal(1)
     totals=[dict(label=name,price=price,count=0,stars=0) for name,price in PLANS]
     external={}
     if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='external_sales'").fetchone():
@@ -334,6 +334,9 @@ def sales_report(db, body):
                 else:
                     other[unit]=other.get(unit,Decimal(0))+value
                 amount=f"{value} {unit}"
+                provider={"send":"@send","xrocket":"@xRocket","ton":"TON Wallet"}.get(sale["method"])
+                if provider:
+                    amount+=f" · {provider}"
         else:
             amount=row["stars"] if row["stars"] is not None else plan["price"]
             plan["stars"]+=amount

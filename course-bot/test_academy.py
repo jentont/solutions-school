@@ -132,6 +132,23 @@ class AcademyFlow(unittest.IsolatedAsyncioTestCase):
                         self.assertTrue(any("license" in n.lower() for n in archive.namelist()))
             self.assertEqual((await self.post("course-file",project="pulse")).status,200 if tier==2 else 403)
 
+    async def test_ton_invoices(self):
+        from external_sale import issue, confirm, Decimal
+        await self.post("access")
+        wallet="EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c"
+        amount=Decimal("1.234567891")
+        for method,dest in [("ton",wallet),("send","https://t.me/send?start=test"),("xrocket","https://t.me/xrocket?start=test")]:
+            code,page=issue(7,1,method,amount,"TON",dest)
+            self.assertIn("amount=1234567891&amp;text="+code if method=="ton" else dest,page)
+            confirm(code,method+"-test",amount,"TON")
+            with self.assertRaises(ValueError):
+                confirm(code,method+"-test",amount,"TON")
+        report=await (await self.post("sales-report",uid=5)).json()
+        self.assertEqual((report["rate"],report["other"],report["plans"][1]["stars"]),("1",{"TON":"3.703703673"},0))
+        for method,dest in [("ton",wallet[:-1]+"Q"),("send","https://t.me/other?start=test"),("xrocket","https://example.org/xrocket?start=test")]:
+            with self.assertRaises(ValueError):
+                issue(7,1,method,amount,"TON",dest)
+
     async def test_external(self):
         from external_sale import issue, confirm, Decimal
         await self.post("access")

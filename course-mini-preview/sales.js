@@ -25,9 +25,9 @@ async function openSales(){
   const left=add(hero,'div');
   add(hero,'div',fmt(stars)+' ⭐  +  '+fmt(Number(report.rub))+' ₽ по карте');
   const form=add(node,'article');
-  const label=add(form,'label','Сколько рублей учитывать за 1 ⭐');
+  const label=add(form,'label','Расчёт выручки · ₽ за 1 ⭐');
   const rate=add(label,'input','','catalog-search');
-  Object.assign(rate,{type:'number',step:'0.0001',min:'0.0001',max:'10000',placeholder:'Введите свой курс',value:report.rate||''});
+  Object.assign(rate,{type:'number',step:'0.0001',min:'0.0001',max:'10000',placeholder:'1',value:report.rate||''});
   const saveRate=add(form,'button','Сохранить курс','shelf-action');
   const state=add(form,'small');
   const box=add(node,'article');

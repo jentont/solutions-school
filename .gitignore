@@ -13,3 +13,5 @@ media/
 *.log
 *.pem
 *.key
+
+school-*.html
