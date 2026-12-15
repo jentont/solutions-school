@@ -66,8 +66,14 @@ def entitlement(db, uid):
     expiry = db.execute("SELECT MAX(expires) FROM orders WHERE uid=?", (uid,)).fetchone()[0] or 0
     return 0 if manual == -1 else max(expiry,manual)
 
+def owner_id():
+    value = os.getenv("COURSE_OWNER_ID", "").strip()
+    if value.isascii() and value.isdecimal() and len(value) <= 16 and 0 < int(value) < 2**52:
+        return int(value)
+    return 0
+
 def is_admin(uid):
-    return str(uid) in os.getenv("ACADEMY_ADMIN_IDS","").replace(","," ").split()
+    return uid > 0 and uid == owner_id()
 
 def selling():
     return (os.getenv("ACADEMY_SALES") == "1" and bool(os.getenv("COURSE_SUPPORT"))
@@ -126,7 +132,7 @@ async def endpoint(request):
     if request.app.get("sandbox") and (request.host.split(":")[0] not in ("127.0.0.1","localhost") or "X-Telegram-Init-Data" not in request.headers):
         raise web.HTTPForbidden()
     uid,name=identity(request)
-    admin=is_admin(uid) or bool(request.app.get("sandbox"))
+    admin=is_admin(uid) and not request.app.get("sandbox")
     body=await request.json() if op!="upload" and request.can_read_body else {}
     with closing(database()) as db, db:
         db.execute("INSERT INTO members(uid,name) VALUES(?,?) ON CONFLICT(uid) DO UPDATE SET name=excluded.name",(uid,name))

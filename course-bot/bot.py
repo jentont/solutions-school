@@ -12,7 +12,7 @@ from aiogram import Bot, Dispatcher, F
 from aiogram.filters import Command, CommandStart
 from aiogram.utils.web_app import safe_parse_webapp_init_data
 from aiohttp import web
-from aiogram.types import BotCommand, MenuButtonWebApp, InlineKeyboardButton, InlineKeyboardMarkup, LabeledPrice, WebAppInfo
+from aiogram.types import BotCommand, BotCommandScopeChat, MenuButtonWebApp, InlineKeyboardButton, InlineKeyboardMarkup, LabeledPrice, WebAppInfo
 
 ROOT = Path(__file__).resolve().parent
 PLANS = academy.PLANS
@@ -73,6 +73,23 @@ def database():
     return academy.database()
 
 
+PUBLIC_COMMANDS = [BotCommand(command=name, description=label) for name, label in [
+    ("start", "Открыть школу"), ("program", "Программа курса"),
+    ("lessons", "Мои материалы"), ("paysupport", "Помощь с оплатой")
+]]
+
+
+@dp.message(Command("admin"), F.chat.type == "private")
+async def admin_panel(message):
+    if not academy.is_admin(message.from_user.id):
+        return
+    keyboard = school_button("Открыть продажи", "sales")
+    if not keyboard:
+        await message.answer("Укажите COURSE_APP_URL в настройках бота.")
+        return
+    await message.answer("Панель владельца · Продажи и цель на 1 000 000 ₽", reply_markup=keyboard)
+
+
 @dp.message(CommandStart(), F.chat.type == "private")
 async def start(message, bot: Bot):
     await message.answer(
@@ -82,6 +99,11 @@ async def start(message, bot: Bot):
         "Студия · 2999 Stars — всё из Практики, 30 ботов GitHub всего, Pulse SMM, Emoji Lite и проверка проекта.\n\n"
         "Доступ на 30 дней. Если вы уже оплатили, откройте школу для продолжения.",
         reply_markup=school_button("Открыть школу"))
+    if academy.is_admin(message.from_user.id):
+        await bot.set_my_commands(
+            [*PUBLIC_COMMANDS, BotCommand(command="admin", description="Панель владельца")],
+            scope=BotCommandScopeChat(chat_id=message.from_user.id),
+        )
 
 
 def valid_tier(payment, uid):
@@ -196,15 +218,13 @@ async def main():
     if url.geturl() and (url.scheme != "https" or not url.hostname or url.query or url.fragment):
         raise SystemExit("Укажите публичный HTTPS-адрес витрины в COURSE_APP_URL без параметров.")
     if os.getenv("ACADEMY_SALES")=="1":
-        if not (academy.selling() and url.hostname and os.getenv("ACADEMY_ADMIN_IDS")):
-            raise SystemExit("Проверьте комплектацию курса, URL, поддержку и ID администратора.")
+        if not (academy.selling() and url.hostname and academy.owner_id()):
+            raise SystemExit("Проверьте комплектацию курса, URL, поддержку и COURSE_OWNER_ID владельца.")
         for name in ["Pulse-SMM.zip","AVA-Studio.zip","EmojiStudio-Lite-v2.7.0.zip",*(x["name"] for x in academy.BOT_SOURCES)]:
             if not (ROOT/"course_files"/name).is_file():
                 raise SystemExit("Не найден файл курса: "+name)
     async with Bot(os.environ["COURSE_BOT_TOKEN"]) as bot:
-        await bot.set_my_commands([BotCommand(command=name, description=label) for name, label in [
-            ("start", "Открыть школу"), ("program", "Программа курса"), ("lessons", "Мои материалы"), ("paysupport", "Помощь с оплатой")
-        ]])
+        await bot.set_my_commands(PUBLIC_COMMANDS)
         if url.geturl():
             school = url.geturl() + "?" + urlencode({"bot": (await bot.me()).username, "screen": "home"})
             await bot.set_chat_menu_button(menu_button=MenuButtonWebApp(text="Школа", web_app=WebAppInfo(url=school)))

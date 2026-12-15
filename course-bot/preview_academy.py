@@ -6,6 +6,7 @@ from aiohttp import web
 from bot import school_app
 
 if __name__=="__main__":
+    os.environ.pop("COURSE_OWNER_ID", None)
     folder=Path(tempfile.gettempdir())/"solutions-academy-local"
     folder.mkdir(exist_ok=True)
     os.environ["ACADEMY_DB"]=str(folder/"demo.sqlite3")

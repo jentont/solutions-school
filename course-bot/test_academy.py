@@ -10,7 +10,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock,patch
 from urllib.parse import urlencode
 from aiohttp.test_utils import TestClient,TestServer
-from bot import school_app,paid,approve
+from bot import school_app,paid,approve,admin_panel,start
 from academy import database
 from contextlib import closing
 
@@ -23,7 +23,7 @@ def signed(uid,stamp=None):
 class AcademyFlow(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.tmp=tempfile.TemporaryDirectory()
-        self.env=patch.dict(os.environ,{"ACADEMY_DB":str(Path(self.tmp.name)/"orders.db"),"ACADEMY_FILES":self.tmp.name,"ACADEMY_ADMIN_IDS":"5","ACADEMY_SALES":"1","COURSE_SUPPORT":"test"})
+        self.env=patch.dict(os.environ,{"ACADEMY_DB":str(Path(self.tmp.name)/"orders.db"),"ACADEMY_FILES":self.tmp.name,"COURSE_OWNER_ID":"5","ACADEMY_ADMIN_IDS":"7,8","ACADEMY_SALES":"1","COURSE_SUPPORT":"test"})
         self.env.start()
         self.bot=AsyncMock()
         self.bot.create_invoice_link.return_value="https://t.me/test-invoice"
@@ -67,6 +67,29 @@ class AcademyFlow(unittest.IsolatedAsyncioTestCase):
         r=await self.client.post("/academy-api/admin",json={"action":"access","uid":7,"grant":False},headers={"X-Telegram-Init-Data":signed(5)})
         self.assertEqual(r.status,200)
         self.assertEqual((await self.post("library")).status,403)
+
+    async def test_owner_only(self):
+        for uid in (7, 5):
+            msg = SimpleNamespace(from_user=SimpleNamespace(id=uid), answer=AsyncMock())
+            with patch.dict(os.environ, {"COURSE_APP_URL":"https://school.example"}):
+                await admin_panel(msg)
+            self.assertEqual((await (await self.post("access",uid=uid)).json())["admin"], uid==5)
+            if uid==7:
+                msg.answer.assert_not_awaited()
+                self.assertEqual((await self.post("sales-report",uid=7,rate=10)).status,403)
+            else:
+                button=msg.answer.await_args.kwargs["reply_markup"].inline_keyboard[0][0]
+                self.assertEqual(button.web_app.url,"https://school.example?screen=sales")
+            await start(msg,self.bot)
+            self.assertEqual(self.bot.set_my_commands.await_count,int(uid==5))
+        self.assertEqual(self.bot.set_my_commands.await_args.kwargs["scope"].chat_id,5)
+        for value in ("","5,7","0","@owner"):
+            with patch.dict(os.environ,{"COURSE_OWNER_ID":value}):
+                self.assertEqual((await self.post("sales-report",uid=5)).status,403)
+        with patch.dict(os.environ,{"COURSE_OWNER_ID":"10001"}):
+            async with TestClient(TestServer(school_app("",sandbox=True))) as demo:
+                r=await demo.post("/academy-api/sales-report",json={},headers={"X-Telegram-Init-Data":""})
+                self.assertEqual(r.status,403)
 
     async def test_sales(self):
         self.assertEqual((await self.post("sales-report")).status,403)
