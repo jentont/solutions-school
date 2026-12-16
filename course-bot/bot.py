@@ -231,7 +231,7 @@ async def main():
         runner = web.AppRunner(school_app(bot.token, bot))
         await runner.setup()
         try:
-            await web.TCPSite(runner, os.getenv("COURSE_BIND","127.0.0.1"), int(os.getenv("PORT") or os.getenv("COURSE_WEB_PORT", "18477"))).start()
+            await web.TCPSite(runner, os.getenv("COURSE_BIND","127.0.0.1"), int(os.getenv("PORT") or os.getenv("COURSE_WEB_PORT", "3000"))).start()
             await dp.start_polling(bot)
         finally:
             await runner.cleanup()
